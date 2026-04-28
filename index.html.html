@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sacola Mix — Fluxogramas da Aplicação</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.0/mermaid.min.js"></script>
+<style>
+  :root {
+    --verde:     #014017;
+    --laranja:   #F86812;
+    --amarelo:   #F29F05;
+    --pistache:  #8BC753;
+    --cinza-bg:  #f6f7f5;
+    --cinza-txt: #1b1b1b;
+    --cinza-sub: #5a5a5a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    background: var(--cinza-bg);
+    color: var(--cinza-txt);
+    line-height: 1.55;
+  }
+  header {
+    background: var(--verde);
+    color: #fff;
+    padding: 48px 32px 56px;
+    border-bottom: 6px solid var(--laranja);
+  }
+  header .inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 2.4rem;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    margin: 0;
+    opacity: 0.85;
+    max-width: 720px;
+  }
+  nav.toc {
+    max-width: 1200px;
+    margin: -28px auto 0;
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px 28px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px 20px;
+  }
+  nav.toc a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--verde);
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  nav.toc a:hover {
+    background: rgba(139, 199, 83, 0.15);
+  }
+  nav.toc a .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--laranja);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  main {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 0 24px 60px;
+  }
+  section {
+    background: #fff;
+    margin-bottom: 36px;
+    border-radius: 14px;
+    padding: 32px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.04);
+    border-left: 5px solid var(--pistache);
+  }
+  section h2 {
+    margin: 0 0 6px;
+    color: var(--verde);
+    font-size: 1.6rem;
+  }
+  section .sub {
+    color: var(--cinza-sub);
+    margin: 0 0 22px;
+    font-size: 0.98rem;
+  }
+  .diagram {
+    background: #fbfcf9;
+    border: 1px solid #eaeae2;
+    border-radius: 10px;
+    padding: 22px;
+    overflow-x: auto;
+  }
+  .legend {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    font-size: 0.88rem;
+    color: var(--cinza-sub);
+  }
+  .legend span.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  footer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 30px 24px 60px;
+    color: var(--cinza-sub);
+    font-size: 0.9rem;
+    text-align: center;
+  }
+  footer strong { color: var(--verde); }
+  /* Mermaid overrides */
+  .mermaid { font-family: inherit !important; }
+  .mermaid svg { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="inner">
+    <h1>Sacola Mix — Fluxogramas da Aplicação</h1>
+    <p>Visão estrutural do SaaS administrativo e do app mobile do cliente. Sete diagramas cobrindo arquitetura, jornadas, máquinas de estado, pagamentos e modelo de dados.</p>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#arq"><span class="num">1</span> Arquitetura de Alto Nível</a>
+  <a href="#cliente"><span class="num">2</span> Jornada do Cliente</a>
+  <a href="#pedido"><span class="num">3</span> Estados do Pedido</a>
+  <a href="#pix"><span class="num">4</span> Fluxo de Pagamento PIX</a>
+  <a href="#cartao"><span class="num">5</span> Fluxo de Pagamento Cartão</a>
+  <a href="#admin"><span class="num">6</span> Fluxo Operacional do Admin</a>
+  <a href="#er"><span class="num">7</span> Modelo de Dados (ER)</a>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section id="arq">
+  <h2>1 · Arquitetura de Alto Nível</h2>
+  <p class="sub">Componentes do sistema e como se comunicam. Um backend monolítico modular serve o app mobile e o painel admin; integrações externas isoladas por responsabilidade.</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+    classDef client fill:#8BC753,stroke:#014017,color:#014017,stroke-width:2px;
+    classDef api    fill:#014017,stroke:#014017,color:#fff,stroke-width:2px;
+    classDef data   fill:#F29F05,stroke:#7a4f00,color:#1b1b1b,stroke-width:2px;
+    classDef ext    fill:#F86812,stroke:#7a2f00,color:#fff,stroke-width:2px;
+
+    App["📱 App Cliente<br/>(React Native + Expo)"]:::client
+    Admin["🖥️ Painel Admin<br/>(Next.js)"]:::client
+
+    API["⚙️ API Gateway<br/>(NestJS, modular)"]:::api
+
+    DB[("🗄️ PostgreSQL<br/>Prisma")]:::data
+    Redis[("⚡ Redis<br/>cache + filas")]:::data
+    Storage[("🖼️ R2 / S3<br/>imagens")]:::data
+    Queue[("📬 BullMQ<br/>jobs")]:::data
+
+    MP["💳 Mercado Pago<br/>PIX + Cartão"]:::ext
+    FCM["🔔 FCM<br/>Push"]:::ext
+    Email["✉️ Resend / SES<br/>Email"]:::ext
+    Maps["🗺️ Google Maps<br/>Places + Directions"]:::ext
+
+    App -->|HTTPS / JSON| API
+    Admin -->|HTTPS / JSON| API
+    App -.->|geocoding| Maps
+    Admin -.->|geocoding| Maps
+
+    API --> DB
+    API --> Redis
+    API --> Storage
+    API --> Queue
+
+    Queue --> MP
+    Queue --> FCM
+    Queue --> Email
+
+    MP -->|webhook| API
+</pre>
+  </div>
+  <div class="legend">
+    <span class="chip"><span class="dot" style="background:#8BC753"></span>Clients</span>
+    <span class="chip"><span class="dot" style="background:#014017"></span>Backend</span>
+    <span class="chip"><span class="dot" style="background:#F29F05"></span>Dados</span>
+    <span class="chip"><span class="dot" style="background:#F86812"></span>Integrações externas</span>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="cliente">
+  <h2>2 · Jornada do Cliente no App</h2>
+  <p class="sub">Fluxo completo do primeiro acesso até a recompra. Mostra os pontos de decisão e os caminhos críticos.</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+    classDef start fill:#8BC753,stroke:#014017,color:#014017,stroke-width:2px;
+    classDef step  fill:#fff,stroke:#014017,color:#014017,stroke-width:1.5px;
+    classDef dec   fill:#F29F05,stroke:#7a4f00,color:#1b1b1b,stroke-width:2px;
+    classDef pay   fill:#F86812,stroke:#7a2f00,color:#fff,stroke-width:2px;
+    classDef end2  fill:#014017,stroke:#014017,color:#fff,stroke-width:2px;
+
+    A([Abrir app]):::start --> B{Já tem conta?}:::dec
+    B -- Não --> C[Informar telefone]:::step
+    C --> D[Código OTP]:::step
+    D --> E[Nome + permissão de localização]:::step
+    E --> F[Cadastrar CEP / endereço]:::step
+    F --> H[Home · catálogo]:::step
+
+    B -- Sim --> H
+
+    H --> I[Navegar categorias<br/>ou buscar produto]:::step
+    I --> J[Abrir produto]:::step
+    J --> K[Adicionar à sacola]:::step
+    K --> L{Continuar comprando?}:::dec
+    L -- Sim --> I
+    L -- Não --> M[Abrir sacola]:::step
+
+    M --> N{Aplicar cupom?}:::dec
+    N -- Sim --> O[Inserir cupom]:::step
+    N -- Não --> P[Confirmar endereço]:::step
+    O --> P
+    P --> Q[Checkout]:::step
+
+    Q --> R{Método de<br/>pagamento?}:::dec
+    R -- PIX     --> S1[QR code + copia-cola]:::pay
+    R -- Cartão  --> S2[Dados do cartão<br/>tokenizados]:::pay
+
+    S1 --> T[Aguardar confirmação]:::step
+    S2 --> T
+    T --> U{Pagamento<br/>aprovado?}:::dec
+    U -- Não --> V[Tela de erro + retry]:::step
+    V --> R
+    U -- Sim --> W[Pedido confirmado]:::step
+
+    W --> X[Push: em preparação]:::step
+    X --> Y[Push: saiu p/ entrega]:::step
+    Y --> Z[Push: entregue]:::step
+    Z --> AA[Avaliar pedido]:::step
+    AA --> AB([Cliente satisfeito<br/>volta a comprar]):::end2
+    AB -.-> H
+</pre>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="pedido">
+  <h2>3 · Máquina de Estados do Pedido</h2>
+  <p class="sub">Todos os estados válidos de um pedido e as transições permitidas. Essa máquina é validada no service do backend — nenhuma transição irregular é aceita.</p>
+  <div class="diagram">
+<pre class="mermaid">
+stateDiagram-v2
+    direction LR
+    [*] --> pending_payment : criar pedido
+
+    pending_payment --> paid : webhook<br/>pagamento aprovado
+    pending_payment --> canceled : expirou / cancelado
+
+    paid --> preparing : admin confirma
+    paid --> refunded : refund solicitado
+
+    preparing --> out_for_delivery : atribuir entregador
+    preparing --> canceled : cancelado com refund
+
+    out_for_delivery --> delivered : entregador confirma
+    out_for_delivery --> canceled : falha na entrega
+
+    delivered --> [*]
+    canceled  --> [*]
+    refunded  --> [*]
+</pre>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="pix">
+  <h2>4 · Fluxo de Pagamento PIX</h2>
+  <p class="sub">Sequência detalhada do pagamento via PIX, incluindo webhook idempotente e job de reconciliação para cobrir casos em que o webhook falha.</p>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant U as Cliente (App)
+    participant A as API (NestJS)
+    participant DB as Postgres
+    participant MP as Mercado Pago
+    participant Q as Fila / Job
+
+    U->>A: POST /orders (checkout)
+    A->>DB: cria Order (pending_payment)
+    A->>MP: cria Payment PIX (external_reference)
+    MP-->>A: qr_code + copia_cola
+    A-->>U: exibe QR + timer 15 min
+
+    U->>MP: paga no banco do cliente
+    MP->>A: webhook payment.updated (assinado)
+    A->>A: valida assinatura + idempotência
+    A->>DB: Payment = approved,<br/>Order = paid
+    A->>Q: enfileira push "pedido confirmado"
+    Q-->>U: push notification
+
+    Note over A,MP: Fallback — se webhook atrasar
+    Q->>MP: consulta status periódica
+    MP-->>Q: status atualizado
+    Q->>DB: concilia Payment + Order
+</pre>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="cartao">
+  <h2>5 · Fluxo de Pagamento com Cartão</h2>
+  <p class="sub">Tokenização no cliente (SDK do Mercado Pago) garante que dados sensíveis de cartão nunca passam pelo backend, reduzindo o escopo PCI.</p>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant U as Cliente (App)
+    participant SDK as SDK MP (no app)
+    participant A as API (NestJS)
+    participant DB as Postgres
+    participant MP as Mercado Pago
+
+    U->>SDK: digita dados do cartão
+    SDK->>MP: tokeniza cartão
+    MP-->>SDK: card_token
+    SDK-->>U: token pronto
+
+    U->>A: POST /orders + card_token
+    A->>DB: cria Order (pending_payment)
+    A->>MP: cria Payment com card_token
+    MP-->>A: status: approved / rejected / in_process
+
+    alt Aprovado
+        A->>DB: Order = paid
+        A-->>U: sucesso + recibo
+    else Rejeitado
+        A->>DB: Order = canceled
+        A-->>U: erro + motivo
+    else Em análise (antifraude)
+        A-->>U: aguarde confirmação
+        MP->>A: webhook com resultado final
+        A->>DB: atualiza Order
+    end
+</pre>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="admin">
+  <h2>6 · Fluxo Operacional do Admin</h2>
+  <p class="sub">O que acontece no painel quando um pedido chega — das 3 raias principais (cliente, sistema, operação humana).</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+    classDef cli  fill:#8BC753,stroke:#014017,color:#014017,stroke-width:2px;
+    classDef sys  fill:#014017,stroke:#014017,color:#fff,stroke-width:2px;
+    classDef op   fill:#F86812,stroke:#7a2f00,color:#fff,stroke-width:2px;
+    classDef end2 fill:#F29F05,stroke:#7a4f00,color:#1b1b1b,stroke-width:2px;
+
+    subgraph CLI["Cliente"]
+        A1[Finaliza pedido no app]:::cli
+    end
+
+    subgraph SYS["Sistema"]
+        S1[API cria Order<br/>pending_payment]:::sys
+        S2[Webhook MP confirma]:::sys
+        S3[Order = paid<br/>Push ao cliente]:::sys
+        S4[WebSocket notifica<br/>painel admin]:::sys
+        S8[Push 'saiu p/ entrega']:::sys
+        S9[Push 'entregue'<br/>solicita avaliação]:::sys
+    end
+
+    subgraph OP["Operação (Leonardo / equipe)"]
+        O1[Novo pedido<br/>aparece no kanban]:::op
+        O2[Revisa e confirma<br/>Order = preparing]:::op
+        O3[Separa e embala<br/>produtos]:::op
+        O4[Atribui entregador]:::op
+        O5[Marca<br/>out_for_delivery]:::op
+        O6[Entregador confirma<br/>Order = delivered]:::op
+    end
+
+    A1 --> S1 --> S2 --> S3
+    S3 --> S4 --> O1 --> O2 --> O3 --> O4 --> O5 --> S8 --> O6 --> S9
+    S9 --> E([Fim]):::end2
+</pre>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="er">
+  <h2>7 · Modelo de Dados (ER Simplificado)</h2>
+  <p class="sub">Entidades principais do banco e seus relacionamentos. Campos mostrados são os essenciais — o schema completo vive no Prisma.</p>
+  <div class="diagram">
+<pre class="mermaid">
+erDiagram
+    USER ||--o{ ADDRESS : tem
+    USER ||--o{ ORDER   : faz
+    USER ||--o{ REVIEW  : escreve
+
+    CATEGORY ||--o{ PRODUCT : contem
+    PRODUCT  ||--o{ ORDERITEM : vendido_em
+
+    ORDER ||--|{ ORDERITEM : contem
+    ORDER ||--|| PAYMENT   : possui
+    ORDER ||--o| DELIVERY  : tem
+    ORDER ||--o| REVIEW    : recebe
+    ORDER }o--|| ADDRESS   : entregue_em
+    ORDER }o--o| COUPON    : usa
+
+    COURIER ||--o{ DELIVERY : realiza
+
+    USER {
+        uuid   id
+        string phone
+        string email
+        string name
+        enum   role
+    }
+    ADDRESS {
+        uuid   id
+        string zipCode
+        string street
+        float  lat
+        float  lng
+    }
+    CATEGORY {
+        uuid   id
+        string name
+        string slug
+    }
+    PRODUCT {
+        uuid   id
+        string name
+        int    priceCents
+        enum   unit
+        int    stockQty
+        bool   isActive
+    }
+    ORDER {
+        uuid   id
+        enum   status
+        int    subtotalCents
+        int    deliveryFeeCents
+        int    totalCents
+        enum   paymentMethod
+    }
+    ORDERITEM {
+        uuid   id
+        int    qty
+        int    unitPriceCents
+    }
+    PAYMENT {
+        uuid   id
+        enum   provider
+        enum   method
+        enum   status
+        string providerPaymentId
+    }
+    DELIVERY {
+        uuid   id
+        time   pickedUpAt
+        time   deliveredAt
+    }
+    COURIER {
+        uuid   id
+        string name
+        string vehicle
+    }
+    REVIEW {
+        uuid   id
+        int    rating
+        string comment
+    }
+    COUPON {
+        uuid   id
+        string code
+        enum   type
+        int    value
+    }
+</pre>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p><strong>Sacola Mix</strong> — Fluxogramas gerados em 20/04/2026 · Baseado no documento ARQUITETURA.md</p>
+</footer>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      primaryColor:       '#8BC753',
+      primaryTextColor:   '#014017',
+      primaryBorderColor: '#014017',
+      lineColor:          '#014017',
+      secondaryColor:     '#F29F05',
+      tertiaryColor:      '#fbfcf9',
+      background:         '#ffffff',
+      mainBkg:            '#ffffff',
+      edgeLabelBackground:'#fbfcf9',
+      clusterBkg:         '#f1f7e8',
+      clusterBorder:      '#8BC753'
+    },
+    flowchart: { htmlLabels: true, curve: 'basis' },
+    sequence:  { diagramMarginX: 30, boxMargin: 10, mirrorActors: false }
+  });
+</script>
+
+</body>
+</html>
